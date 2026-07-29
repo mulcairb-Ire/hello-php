@@ -1,0 +1,78 @@
+name: Deploy PHP App
+
+env:
+  APPLICATION_NAME: ${{ secrets.APPLICATION_NAME }}
+  ENVIRONMENT_NAME: ${{ secrets.ENVIRONMENT_NAME }}
+  S3_BUCKET: ${{ secrets.S3_BUCKET }}  
+  
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+
+  build:
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+    - name: Checkout
+      uses: actions/checkout@v4
+
+
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.2'
+
+
+    - name: Validate PHP
+      run: |
+        php -l index.php
+        php -l health.php
+
+
+    - name: Install Composer dependencies
+      run: |
+        composer install --no-dev --prefer-dist
+
+
+    - name: Create deployment package
+      run: |
+        zip -r app.zip . \
+          -x ".git/*"
+
+
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        role-to-assume: arn:aws:iam::878145708291:role/GithubActions
+        aws-region: us-east-1
+
+
+    - name: Upload ZIP
+      run: |
+        aws s3 cp app.zip \
+          s3://${{ secrets.S3_BUCKET }}/php-${{ github.sha }}.zip
+
+
+    - name: Create Elastic Beanstalk version
+      run: |
+        aws elasticbeanstalk create-application-version \
+          --application-name "${{ secrets.APPLICATION_NAME }}" \
+          --version-label "${{ github.sha }}" \
+          --source-bundle \
+            S3Bucket=${{ secrets.S3_BUCKET }},S3Key=php-${{ github.sha }}.zip
+
+
+    - name: Deploy
+      run: |
+        aws elasticbeanstalk update-environment \
+          --environment-name "${{ secrets.ENVIRONMENT_NAME }}" \
+          --version-label "${{ github.sha }}"
