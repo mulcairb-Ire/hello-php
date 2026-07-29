@@ -1,7 +1,7 @@
 name: Deploy PHP App
 
 env:
-  APPLICATION_NAME: ${{ secrets.APPLICATION_NAME }}
+  APPLICATION_NAME: ${{ vars.APPLICATION_NAME }}
   ENVIRONMENT_NAME: ${{ secrets.ENVIRONMENT_NAME }}
   S3_BUCKET: ${{ secrets.S3_BUCKET }}  
   
@@ -65,7 +65,7 @@ jobs:
     - name: Create Elastic Beanstalk version
       run: |
         aws elasticbeanstalk create-application-version \
-          --application-name "${{ secrets.APPLICATION_NAME }}" \
+          --application-name "${{ vars.APPLICATION_NAME }}" \
           --version-label "${{ github.sha }}" \
           --source-bundle \
             S3Bucket=${{ secrets.S3_BUCKET }},S3Key=php-${{ github.sha }}.zip
