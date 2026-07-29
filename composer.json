@@ -1,0 +1,7 @@
+{
+  "name": "example/hello-php",
+  "description": "Simple PHP 8.2 AWS Elastic Beanstalk test app",
+  "require": {
+    "php": "^8.2"
+  }
+}
